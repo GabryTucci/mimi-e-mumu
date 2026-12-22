@@ -17,6 +17,7 @@ h1 { margin: 0 0 8px; font: italic 32px/1.2 LM, serif; }
 p { margin: 0 0 12px; color: var(--ink2); }
 .nota { font-size: 15px; }
 .nota b { color: var(--ink); font-weight: 500; }
+.riga { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 #esito { min-height: 22px; }
 .tasti { display: flex; flex-wrap: wrap; gap: 10px; }
 button { font: 500 17px Geist, system-ui, sans-serif; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }

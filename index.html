@@ -40,12 +40,14 @@
 
   <div class="velo" id="sposta" hidden>
     <div class="carta colonna">
-      <h1>Sposta su un altro telefono</h1>
-      <p>Le mucche vivono solo su questo telefono. Copia il codice e incollalo nella stessa finestra dell'altro.</p>
-      <textarea id="codice" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice delle mucche"></textarea>
+      <h1>Altri dispositivi</h1>
+      <p id="stato-github">Con GitHub hai le stesse mucche ovunque entri. Se nel tuo account ce ne sono già, prendono il posto di queste.</p>
+      <div class="tasti"><button class="principale" id="github">Accedi con GitHub</button><button id="esci" hidden>Scollega</button></div>
+      <p class="riga">Senza account, copia il codice e incollalo qui sull'altro telefono.</p>
+      <textarea id="codice" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice delle mucche"></textarea>
       <p class="nota" id="esito" role="status"></p>
       <div class="tasti">
-        <button class="principale" id="copia">Copia il codice</button>
+        <button id="copia">Copia il codice</button>
         <button id="usa">Usa il codice incollato</button>
         <button id="chiudi">Chiudi</button>
       </div>

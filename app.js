@@ -94,7 +94,10 @@ window.Pagina = {
     for (let i = 0; i < pcm.length; i++) c[i] = pcm[i] / 32768;
     parti(b);
   },
-  salva(b) { scrivi(CHIAVE, in64(b)); },
+  salva(b) {
+    scrivi(CHIAVE, in64(b));
+    if (M?._toccata()) cura();
+  },
   carica() { const s = leggi(CHIAVE); return s ? da64(s) : null; },
   volume: () => volume,
   cambiaVolume(v, fine) {
@@ -127,6 +130,7 @@ window.Pagina = {
     M._salva_ora();
     $("codice").value = "";
     $("esito").textContent = "";
+    mostraConto();
     $("sposta").hidden = false;
   },
 };
@@ -173,6 +177,69 @@ $("usa").onclick = () => {
 $("codice").oninput = () => { certo = ""; };
 $("chiudi").onclick = () => { $("sposta").hidden = true; };
 
+// ---- le stesse mucche su più dispositivi: accesso con GitHub come MILKeX (il suo Worker), che dà a questa pagina solo un
+// permesso per le mucche, mai la chiave di GitHub. Il server confronta: vale la cura più recente.
+const SERVER = "https://milkex-auth.gabrieletucci05.workers.dev", CONTO = "mimi-mumu.conto";
+let conto = null, inCorso = false, presto = 0;  // conto: { p: permesso, nome, rev, at }
+try { conto = JSON.parse(leggi(CONTO)); if (conto) delete conto.fermo; } catch {}
+const ricorda = () => conto ? scrivi(CONTO, JSON.stringify(conto)) : localStorage.removeItem(CONTO);
+const inHex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+function mostraConto(testo) {
+  $("stato-github").textContent = testo || (conto ? `Collegate a ${conto.nome || "GitHub"}: le stesse mucche su tutti i dispositivi con questo account.`
+    : "Con GitHub hai le stesse mucche ovunque entri. Se nel tuo account ce ne sono già, prendono il posto di queste.");
+  $("github").hidden = !!conto;
+  $("esci").hidden = !conto;
+}
+function cura() {
+  if (!conto) return;
+  conto.at = Math.max(Math.floor(Date.now() / 1000), conto.at + 1);
+  ricorda();
+  clearTimeout(presto);
+  presto = setTimeout(insieme, 3000);  // più cure di fila: un invio solo
+}
+async function insieme() {
+  if (!conto || !M || inCorso || conto.fermo) return;
+  inCorso = true;
+  const mio = conto;
+  try {
+    M._salva_ora();
+    const at = mio.at, b = da64(leggi(CHIAVE) || "");
+    if (!b?.length) return;
+    const r = await fetch(SERVER + "/pet", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + mio.p },
+      body: JSON.stringify({ rev: mio.rev, at, dati: inHex(b), da: "web" }) });
+    if (conto !== mio) return;  // scollegato nel frattempo
+    if (r.status === 401) {
+      conto = null;
+      ricorda();
+      return void Pagina.riquadro("Accesso scaduto", "Rientra con GitHub dal diario, Altri dispositivi.");
+    }
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j.vecchio) return void (mio.fermo = true);  // questa pagina è vecchia: riaprendola si aggiorna
+    M._salva_ora();
+    if (mio.at !== at) return;  // una cura intanto: riparte da sola
+    if (j.dati) {
+      const n = Uint8Array.from(j.dati.match(/../g), x => parseInt(x, 16)), p = M._malloc(n.length);
+      M.HEAPU8.set(n, p);
+      const preso = M._adotta(p, n.length);
+      M._free(p);
+      if (!preso) return void (mio.fermo = true);
+    }
+    if (!mio.nome) Pagina.riquadro("Collegate", `Le stesse mucche su tutti i dispositivi di ${j.login}.`);
+    Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login });
+    ricorda();
+  } catch { /* senza rete: si riprova */ } finally { inCorso = false; }
+}
+$("github").onclick = () => { salva(); location.href = SERVER + "/login?r=" + encodeURIComponent(location.origin + location.pathname); };
+$("esci").onclick = () => { conto = null; ricorda(); mostraConto("Scollegate: queste mucche ora vivono solo qui."); };
+{ // ritorno da GitHub: il permesso sta dopo il #, che non arriva a nessun server
+  const p = /[#&]p=(p1\.[\w.-]+)/.exec(location.hash), no = /[#&]loginerr=([^&]+)/.exec(location.hash);
+  if (p) { conto = { p: p[1], nome: "", rev: 0, at: 0 }; ricorda(); }
+  if (no) setTimeout(() => Pagina.riquadro("Accesso non riuscito", decodeURIComponent(no[1])), 1500);
+  if (p || no) history.replaceState(null, "", location.pathname);
+}
+setInterval(() => { if (!document.hidden) insieme(); }, 60000);
+
 // ---- avvio, installazione, uso senza rete
 const app = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
 let invito = null;
@@ -193,14 +260,16 @@ $("inizia").onclick = () => {
 const salva = () => { if (M) M._salva_ora(); };
 addEventListener("pagehide", salva);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { salva(); audio?.suspend().catch(() => {}); }
-  else if (audio) sveglia();
+  if (document.hidden) { salva(); if (presto) insieme(); audio?.suspend().catch(() => {}); }
+  else { insieme(); if (audio) sveglia(); }
 });
 
 const errore = () => { $("inizia").textContent = "Non si è caricato: tocca per riprovare"; $("inizia").disabled = false; $("inizia").onclick = () => location.reload(); };
 if (typeof Mucche === "undefined") errore();
 else Mucche().then(m => {
   M = m;
+  M._toccata();
+  insieme();
   $("inizia").textContent = leggi(CHIAVE) ? "Entra" : "Inizia";
   $("inizia").disabled = false;
 }).catch(e => { console.error(e); errore(); });
