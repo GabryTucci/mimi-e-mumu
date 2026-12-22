@@ -1,0 +1,208 @@
+"use strict";
+// La pagina attorno al programma (mucche.js, compilato da web/src): schermo, dito, suoni, memoria del telefono.
+const $ = id => document.getElementById(id);
+const scena = $("scena"), tela = $("tela"), cx = tela.getContext("2d", { alpha: false });
+const CHIAVE = "mimi-mumu.pet", VOLUME = "mimi-mumu.volume";
+let M = null, scala = 1, girata = false, avviata = false;
+
+// ---- memoria: può mancare (navigazione privata), e allora si gioca senza salvare
+const leggi = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const scrivi = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const in64 = b => btoa(String.fromCharCode(...b));
+const da64 = s => { try { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); } catch { return null; } };
+
+// ---- schermo: 800x480 il più grande possibile; col telefono in piedi la scena si gira di lato
+function adatta() {
+  const w = innerWidth, h = innerHeight;
+  girata = h > w && matchMedia("(pointer: coarse)").matches;
+  scala = girata ? Math.min(h / 800, w / 480) : Math.min(w / 800, h / 480);
+  scena.style.transform = `${girata ? "rotate(90deg) " : ""}scale(${scala})`;
+}
+addEventListener("resize", adatta);
+adatta();
+
+function punto(e) {  // dal vetro alla scena
+  const x = (e.clientX - innerWidth / 2) / scala, y = (e.clientY - innerHeight / 2) / scala;
+  return girata ? [y + 400, 240 - x] : [x + 400, y + 240];
+}
+let dito = null;
+function tocca(e, giu) {
+  if (!M) return;
+  const [x, y] = punto(e);
+  M._dito(Math.round(x), Math.round(y), giu);
+}
+tela.addEventListener("pointerdown", e => {
+  if (dito !== null) return;  // un dito alla volta, come sul pannello
+  dito = e.pointerId;
+  tela.setPointerCapture(dito);
+  tocca(e, 1);
+});
+tela.addEventListener("pointermove", e => { if (e.pointerId === dito) tocca(e, 1); });
+for (const t of ["pointerup", "pointercancel"])
+  tela.addEventListener(t, e => { if (e.pointerId === dito) { dito = null; tocca(e, 0); } });
+addEventListener("contextmenu", e => { if (e.target === tela) e.preventDefault(); });
+addEventListener("touchmove", e => { if (e.target !== $("codice")) e.preventDefault(); }, { passive: false });  // niente rimbalzo su iPhone
+
+// ---- suoni: il browser li permette solo dopo un tocco
+let audio = null, uscita = null, musica = null;
+const pronti = {};
+let volume = leggi(VOLUME) === null ? 80 : Math.min(100, Math.max(0, +leggi(VOLUME) || 0));
+const guadagno = () => (volume / 100) ** 1.6;
+async function carica(nome) {
+  if (!pronti[nome]) pronti[nome] = fetch(`suoni/${nome}.mp3`).then(r => r.arrayBuffer()).then(b => audio.decodeAudioData(b));
+  try { return await pronti[nome]; } catch { delete pronti[nome]; return null; }
+}
+function sveglia() {
+  if (!audio) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    audio = new A();
+    uscita = audio.createGain();
+    uscita.gain.value = guadagno();
+    uscita.connect(audio.destination);
+    for (const n of ["giusto", "sbagliato", "clic"]) carica(n);
+  }
+  if (audio.state !== "running" && !document.hidden) audio.resume().catch(() => {});
+}
+for (const t of ["pointerdown", "pointerup", "keydown"]) addEventListener(t, sveglia, true);
+function parti(buf, quanto = 1, giro = false) {
+  const s = audio.createBufferSource(), g = audio.createGain();
+  s.buffer = buf;
+  s.loop = giro;
+  g.gain.value = quanto;
+  s.connect(g).connect(uscita);
+  s.start();
+  return s;
+}
+async function effetto(nome) {
+  if (!audio) return;
+  const b = await carica(nome);
+  if (b) parti(b);
+}
+
+// ---- quello che chiede il programma (web/src/browser.cpp)
+let quadro = null;
+window.Pagina = {
+  mostra(punti, x, y, w, h) {
+    // la memoria del programma può spostarsi quando cresce: si riguarda ogni volta (è una vista, non una copia)
+    quadro = new ImageData(punti, 800, 480);
+    cx.putImageData(quadro, 0, 0, x, y, w, h);
+  },
+  suona(pcm, hz) {
+    if (!audio || audio.state !== "running") return;
+    const b = audio.createBuffer(1, pcm.length, hz), c = b.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) c[i] = pcm[i] / 32768;
+    parti(b);
+  },
+  salva(b) { scrivi(CHIAVE, in64(b)); },
+  carica() { const s = leggi(CHIAVE); return s ? da64(s) : null; },
+  volume: () => volume,
+  cambiaVolume(v, fine) {
+    volume = v;
+    if (uscita) uscita.gain.value = guadagno();
+    if (fine) { scrivi(VOLUME, v); effetto("clic"); }
+  },
+  effetto,
+  async musica(quale, suona) {
+    if (musica) { try { musica.stop(); } catch {} musica = null; }
+    const mia = Pagina.turno = {};
+    if (!audio) return;
+    if (!suona) return effetto(`${quale}_fine`);
+    const b = await carica(`${quale}_musica`);
+    if (b && Pagina.turno === mia) musica = parti(b, .6, true);  // il gioco può essere già finito
+  },
+  riquadro(titolo, testo) {
+    const r = $("riquadro");
+    r.children[0].textContent = titolo;
+    r.children[1].textContent = testo;
+    r.classList.add("su");
+    clearTimeout(Pagina.via);
+    Pagina.via = setTimeout(() => r.classList.remove("su"), 4500);
+  },
+  tema(mumu) {
+    document.documentElement.dataset.mucca = mumu ? "mumu" : "mimi";
+    document.querySelector("meta[name=theme-color]").content = mumu ? "#100c1b" : "#f6f1e8";
+  },
+  sposta() {
+    M._salva_ora();
+    $("codice").value = "";
+    $("esito").textContent = "";
+    $("sposta").hidden = false;
+  },
+};
+
+// ---- il codice delle mucche: "MM1-" + i byte del salvataggio + un controllo, così un codice monco non passa
+const somma = b => b.reduce((s, x) => (s * 31 + x) >>> 0, 7);
+const codice = () => { const s = leggi(CHIAVE); return s ? `MM1-${s}-${somma(da64(s)).toString(36)}` : ""; };
+function usa(testo) {
+  const m = /^MM1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(testo.replace(/\s+/g, ""));
+  const b = m && da64(m[1]);
+  if (!b || somma(b).toString(36) !== m[2]) return false;
+  const p = M._malloc(b.length);
+  M.HEAPU8.set(b, p);
+  const ok = M._ripristina(p, b.length);
+  M._free(p);
+  return !!ok;
+}
+$("copia").onclick = async () => {
+  const c = codice();
+  $("codice").value = c;
+  if (!c) return void ($("esito").textContent = "Questo browser non salva i dati: niente codice.");
+  try {
+    await navigator.clipboard.writeText(c);
+    $("esito").textContent = "Copiato. Incollalo nella stessa finestra dell'altro telefono.";
+  } catch {
+    $("codice").select();
+    $("esito").textContent = "Il codice è qui sopra: tienilo premuto per copiarlo.";
+  }
+};
+let certo = "";
+$("usa").onclick = () => {
+  const t = $("codice").value.trim();
+  if (!t) return void ($("esito").textContent = "Prima incolla qui sopra il codice dell'altro telefono.");
+  if (certo !== t) {  // prende il posto delle mucche di adesso: due tocchi
+    certo = t;
+    $("esito").textContent = "Sostituisce le mucche di questo telefono. Tocca di nuovo per confermare.";
+    return;
+  }
+  certo = "";
+  if (!usa(t)) return void ($("esito").textContent = "Codice non valido o incompleto: non è cambiato niente.");
+  $("sposta").hidden = true;
+  Pagina.riquadro("Bentornate", "Mimì e Mumù sono arrivate su questo telefono.");
+};
+$("codice").oninput = () => { certo = ""; };
+$("chiudi").onclick = () => { $("sposta").hidden = true; };
+
+// ---- avvio, installazione, uso senza rete
+const app = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+let invito = null;
+addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  invito = e;
+  $("installa").hidden = false;
+});
+$("installa").onclick = async () => { if (invito) { invito.prompt(); await invito.userChoice; invito = null; $("installa").hidden = true; } };
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+$("installa-ios").hidden = app || !ios;
+$("inizia").onclick = () => {
+  sveglia();
+  $("benvenuto").hidden = true;
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});  // il browser non butta le mucche per fare spazio
+};
+
+const salva = () => { if (M) M._salva_ora(); };
+addEventListener("pagehide", salva);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { salva(); audio?.suspend().catch(() => {}); }
+  else if (audio) sveglia();
+});
+
+const errore = () => { $("inizia").textContent = "Non si è caricato: tocca per riprovare"; $("inizia").disabled = false; $("inizia").onclick = () => location.reload(); };
+if (typeof Mucche === "undefined") errore();
+else Mucche().then(m => {
+  M = m;
+  $("inizia").textContent = leggi(CHIAVE) ? "Entra" : "Inizia";
+  $("inizia").disabled = false;
+}).catch(e => { console.error(e); errore(); });
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.search === "?sw")) navigator.serviceWorker.register("sw.js").catch(() => {});

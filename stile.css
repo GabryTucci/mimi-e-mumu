@@ -1,0 +1,32 @@
+/* Colori e font di docs/brand.md: latte per Mimì, notte per Mumù */
+@font-face { font-family: Geist; src: url(font/Geist.ttf); font-weight: 100 900; }
+@font-face { font-family: LM; src: url(font/lmroman10-italic.otf); font-style: italic; }
+:root { --bg: #f6f1e8; --panel: #fffcf6; --ink: #1d1726; --ink2: #4a4357; --line: rgba(29, 23, 38, .16); --accent: #db6a2c; --su-accent: #fff; --purple: #7a4fd0; }
+:root[data-mucca=mumu] { --bg: #100c1b; --panel: #1a1529; --ink: #efeaf8; --ink2: #c9c0dc; --line: rgba(239, 234, 248, .15); --accent: #f2914f; --su-accent: #1d1726; --purple: #a184ec; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; position: fixed; inset: 0; }
+body { font: 17px/1.45 Geist, system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#scena { position: absolute; left: 50%; top: 50%; width: 800px; height: 480px; margin: -240px 0 0 -400px; overflow: hidden; }
+canvas { display: block; width: 800px; height: 480px; touch-action: none; }
+[hidden] { display: none !important; }
+.velo { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); }
+.carta { display: flex; gap: 28px; align-items: center; width: 640px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; }
+.carta.colonna { display: block; }
+.carta img { border-radius: 24px; flex: none; }
+h1 { margin: 0 0 8px; font: italic 32px/1.2 LM, serif; }
+p { margin: 0 0 12px; color: var(--ink2); }
+.nota { font-size: 15px; }
+.nota b { color: var(--ink); font-weight: 500; }
+#esito { min-height: 22px; }
+.tasti { display: flex; flex-wrap: wrap; gap: 10px; }
+button { font: 500 17px Geist, system-ui, sans-serif; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+button:active { transform: scale(.98); }
+button.principale { background: var(--accent); border-color: transparent; color: var(--su-accent); }
+button:disabled { opacity: .55; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+textarea { width: 100%; padding: 12px; margin-bottom: 8px; resize: none; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 16px/1.4 ui-monospace, monospace; word-break: break-all; -webkit-user-select: text; user-select: text; }
+#riquadro { position: absolute; left: 50%; top: 66px; width: 360px; margin-left: -180px; padding: 12px 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); pointer-events: none; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s; }
+#riquadro.su { opacity: 1; transform: none; }
+#riquadro b { display: block; font-weight: 500; }
+#riquadro span { font-size: 15px; color: var(--ink2); }
+@media (prefers-reduced-motion: reduce) { #riquadro { transition: none; } }

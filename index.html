@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!-- tutto dal sito stesso: la pagina non parla con nessun altro -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mimì e Mumù">
+<meta name="description" content="Due mucche da accudire: dai loro da mangiare, lavale, falle giocare. Gratis, senza account.">
+<title>Mimì e Mumù</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona-192.png">
+<link rel="apple-touch-icon" href="icona-180.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="scena">
+  <canvas id="tela" width="800" height="480" aria-label="Mimì e Mumù"></canvas>
+  <div id="riquadro" role="status"><b></b><span></span></div>
+
+  <div class="velo" id="benvenuto">
+    <div class="carta">
+      <img src="icona-192.png" alt="Mimì e Mumù" width="132" height="132">
+      <div>
+        <h1>Mimì e Mumù</h1>
+        <p>Due mucche, fratello e sorella, da accudire. Accarezzale, dai loro da mangiare, lavale e falle dormire. Con i giochi vinci monete di latte per la spesa.</p>
+        <p class="nota" id="installa-ios" hidden>Per averle tra le app: <b>Condividi</b>, poi <b>Aggiungi alla schermata Home</b>.</p>
+        <div class="tasti">
+          <button class="principale" id="inizia" disabled>Carico…</button>
+          <button id="installa" hidden>Installa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="velo" id="sposta" hidden>
+    <div class="carta colonna">
+      <h1>Sposta su un altro telefono</h1>
+      <p>Le mucche vivono solo su questo telefono. Copia il codice e incollalo nella stessa finestra dell'altro.</p>
+      <textarea id="codice" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice delle mucche"></textarea>
+      <p class="nota" id="esito" role="status"></p>
+      <div class="tasti">
+        <button class="principale" id="copia">Copia il codice</button>
+        <button id="usa">Usa il codice incollato</button>
+        <button id="chiudi">Chiudi</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="mucche.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
