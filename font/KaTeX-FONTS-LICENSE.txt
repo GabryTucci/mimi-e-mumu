@@ -1,0 +1,9 @@
+KaTeX_Main-Regular, KaTeX_Math-Italic, KaTeX_AMS-Regular
+
+Font di KaTeX (https://katex.org), copiati da MILKeX (milkex/static/vendor/katex/fonts).
+Sono distribuiti con la SIL Open Font License 1.1: lo stesso testo di licenza che si trova
+in Geist-OFL.txt, con il copyright degli autori di KaTeX e dei font Computer Modern / Latin Modern
+da cui derivano.
+
+Nel pannello servono per le lettere greche (in corsivo matematico, come in TeX) e per i
+simboli che Geist non ha: ∇ ∈ ∝ ≡ ⇒ ⇔ ħ ✓.

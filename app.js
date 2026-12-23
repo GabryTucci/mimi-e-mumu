@@ -1,7 +1,7 @@
 "use strict";
 // La pagina attorno al programma (mucche.js, compilato da web/src): schermo, dito, suoni, memoria del telefono.
 const $ = id => document.getElementById(id);
-const scena = $("scena"), tela = $("tela"), cx = tela.getContext("2d", { alpha: false });
+const scena = $("scena"), tela = $("tela");
 const CHIAVE = "mimi-mumu.pet", VOLUME = "mimi-mumu.volume";
 let M = null, scala = 1, girata = false, avviata = false;
 
@@ -11,19 +11,36 @@ const scrivi = (k, v) => { try { localStorage.setItem(k, v); return true; } catc
 const in64 = b => btoa(String.fromCharCode(...b));
 const da64 = s => { try { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); } catch { return null; } };
 
-// ---- schermo: 800x480 il più grande possibile; col telefono in piedi la scena si gira di lato
+// ---- schermo: tutto. Il palco 800x480 del pannello il più grande possibile, la scena prosegue attorno; col telefono in
+// piedi si gira di lato. La tela ha i pixel veri dello schermo.
+let largo = 0, alto = 0;  // della scena, in px della pagina
 function adatta() {
   const w = innerWidth, h = innerHeight;
+  if (!w || !h) return;
   girata = h > w && matchMedia("(pointer: coarse)").matches;
-  scala = girata ? Math.min(h / 800, w / 480) : Math.min(w / 800, h / 480);
-  scena.style.transform = `${girata ? "rotate(90deg) " : ""}scale(${scala})`;
+  [largo, alto] = girata ? [h, w] : [w, h];
+  scala = Math.min(largo / 800, alto / 480);
+  scena.style.cssText = `width:${largo}px;height:${alto}px;margin:${-alto / 2}px 0 0 ${-largo / 2}px;transform:${girata ? "rotate(90deg)" : "none"}`;
+  const W = 2 * Math.ceil(largo / scala / 2 - .01), H = 2 * Math.ceil(alto / scala / 2 - .01), denso = Math.min(devicePixelRatio || 1, 3.2 / scala);
+  $("sopra").style.cssText = `width:${W}px;height:${H}px;transform:scale(${scala})`;
+  if (!M) return;
+  const b = getComputedStyle($("bordi")), [su, dx, giu, sx] = ["Top", "Right", "Bottom", "Left"].map(l => Math.round((parseFloat(b["padding" + l]) || 0) / scala));
+  const bordi = girata ? [su, dx, giu, sx] : [sx, su, dx, giu];  // sinistra, sopra, destra, sotto della scena
+  // la barra di iPhone è sottile e in mezzo: basta poco; la tacca invece va evitata per intero
+  bordi[3] = Math.round(bordi[3] * .6);
+  const chiave = [largo, alto, denso, ...bordi].join();
+  if (chiave === adatta.fatta) return;
+  adatta.fatta = chiave;
+  Disegno.misura(Math.round(largo * denso), Math.round(alto * denso), scala * denso);
+  M._misura(W, H, ...bordi);
 }
 addEventListener("resize", adatta);
+addEventListener("orientationchange", () => setTimeout(adatta, 300));  // iPhone dà le misure giuste un attimo dopo
 adatta();
 
 function punto(e) {  // dal vetro alla scena
-  const x = (e.clientX - innerWidth / 2) / scala, y = (e.clientY - innerHeight / 2) / scala;
-  return girata ? [y + 400, 240 - x] : [x + 400, y + 240];
+  const x = e.clientX - innerWidth / 2, y = e.clientY - innerHeight / 2;
+  return girata ? [(y + largo / 2) / scala, (alto / 2 - x) / scala] : [(x + largo / 2) / scala, (y + alto / 2) / scala];
 }
 let dito = null;
 function tocca(e, giu) {
@@ -81,13 +98,8 @@ async function effetto(nome) {
 }
 
 // ---- quello che chiede il programma (web/src/browser.cpp)
-let quadro = null;
 window.Pagina = {
-  mostra(punti, x, y, w, h) {
-    // la memoria del programma può spostarsi quando cresce: si riguarda ogni volta (è una vista, non una copia)
-    quadro = new ImageData(punti, 800, 480);
-    cx.putImageData(quadro, 0, 0, x, y, w, h);
-  },
+  misura: () => adatta(),
   suona(pcm, hz) {
     if (!audio || audio.state !== "running") return;
     const b = audio.createBuffer(1, pcm.length, hz), c = b.getChannelData(0);
@@ -180,7 +192,7 @@ $("chiudi").onclick = () => { $("sposta").hidden = true; };
 // ---- le stesse mucche su più dispositivi: accesso con GitHub come MILKeX (il suo Worker), che dà a questa pagina solo un
 // permesso per le mucche, mai la chiave di GitHub. Il server confronta: vale la cura più recente.
 const SERVER = "https://milkex-auth.gabrieletucci05.workers.dev", CONTO = "mimi-mumu.conto";
-let conto = null, inCorso = false, presto = 0;  // conto: { p: permesso, nome, rev, at }
+let conto = null, inCorso = false, presto = 0, ultimo = 0;  // conto: { p: permesso, nome, rev, at }
 try { conto = JSON.parse(leggi(CONTO)); if (conto) delete conto.fermo; } catch {}
 const ricorda = () => conto ? scrivi(CONTO, JSON.stringify(conto)) : localStorage.removeItem(CONTO);
 const inHex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
@@ -194,11 +206,13 @@ function cura() {
   if (!conto) return;
   conto.at = Math.max(Math.floor(Date.now() / 1000), conto.at + 1);
   ricorda();
-  if (!presto) presto = setTimeout(() => { presto = 0; insieme(); }, 2000);  // più cure di fila: un invio ogni 2 s, senza rimandarlo
+  // più cure di fila: un invio ogni 2,5 s, senza rimandarlo (il server conta le richieste di tutta la casa: 40 al minuto)
+  if (!presto) presto = setTimeout(() => { presto = 0; insieme(); }, Math.max(500, ultimo + 2500 - Date.now()));
 }
 async function insieme() {
   if (!conto || !M || inCorso || conto.fermo) return;
   inCorso = true;
+  ultimo = Date.now();
   const mio = conto;
   try {
     M._salva_ora();
@@ -227,7 +241,7 @@ async function insieme() {
     if (!mio.nome) Pagina.riquadro("Collegate", `Le stesse mucche su tutti i dispositivi di ${j.login}.`);
     Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login });
     ricorda();
-  } catch {  // senza rete: si riprova da sé ogni minuto; al primo collegamento però si dice
+  } catch {  // senza rete: si riprova da sé; al primo collegamento però si dice
     if (!mio.nome) Pagina.riquadro("Non ancora collegate", "Il server non risponde: riprovo da sola.");
   } finally { inCorso = false; }
 }
@@ -239,7 +253,7 @@ $("esci").onclick = () => { conto = null; ricorda(); mostraConto("Scollegate: qu
   if (no) setTimeout(() => Pagina.riquadro("Accesso non riuscito", decodeURIComponent(no[1])), 1500);
   if (p || no) history.replaceState(null, "", location.pathname);
 }
-setInterval(() => { if (!document.hidden) insieme(); }, 10000);
+setInterval(() => { if (!document.hidden && Date.now() - ultimo > 4500) insieme(); }, 1000);
 
 // ---- avvio, installazione, uso senza rete
 const app = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
@@ -267,8 +281,9 @@ document.addEventListener("visibilitychange", () => {
 
 const errore = () => { $("inizia").textContent = "Non si è caricato: tocca per riprovare"; $("inizia").disabled = false; $("inizia").onclick = () => location.reload(); };
 if (typeof Mucche === "undefined") errore();
-else Mucche().then(m => {
+else Promise.all([Mucche({ noInitialRun: true }), Promise.race([Disegno.pronti(), new Promise(r => setTimeout(r, 4000))])]).then(([m]) => {
   M = m;
+  M.callMain();
   M._toccata();
   insieme();
   $("inizia").textContent = leggi(CHIAVE) ? "Entra" : "Inizia";

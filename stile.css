@@ -1,13 +1,22 @@
 /* Colori e font di docs/brand.md: latte per Mimì, notte per Mumù */
 @font-face { font-family: Geist; src: url(font/Geist.ttf); font-weight: 100 900; }
+@font-face { font-family: GeistMono; src: url(font/GeistMono.ttf); font-weight: 100 900; }
+/* simboli e greco come nei font del pannello (tools/genera_font.py) */
+@font-face { font-family: KMath; src: url(font/KaTeX_Math-Italic.woff2); font-style: italic; unicode-range: U+370-3FF; }
+@font-face { font-family: KMain; src: url(font/KaTeX_Main-Regular.woff2); }
+@font-face { font-family: KAms; src: url(font/KaTeX_AMS-Regular.woff2); }
 @font-face { font-family: LM; src: url(font/lmroman10-italic.otf); font-style: italic; }
 :root { --bg: #f6f1e8; --panel: #fffcf6; --ink: #1d1726; --ink2: #4a4357; --line: rgba(29, 23, 38, .16); --accent: #db6a2c; --su-accent: #fff; --purple: #7a4fd0; }
 :root[data-mucca=mumu] { --bg: #100c1b; --panel: #1a1529; --ink: #efeaf8; --ink2: #c9c0dc; --line: rgba(239, 234, 248, .15); --accent: #f2914f; --su-accent: #1d1726; --purple: #a184ec; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); overscroll-behavior: none; position: fixed; inset: 0; }
 body { font: 17px/1.45 Geist, system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#scena { position: absolute; left: 50%; top: 50%; width: 800px; height: 480px; margin: -240px 0 0 -400px; overflow: hidden; }
-canvas { display: block; width: 800px; height: 480px; touch-action: none; }
+/* la scena riempie lo schermo (di lato, se il telefono è in piedi); #sopra è in punti del pannello, ingrandito da app.js */
+#scena { position: absolute; left: 50%; top: 50%; overflow: hidden; }
+#tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#sopra { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#sopra .velo { pointer-events: auto; }
+#bordi { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 [hidden] { display: none !important; }
 .velo { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); }
 .carta { display: flex; gap: 28px; align-items: center; width: 640px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; }
