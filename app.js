@@ -194,8 +194,7 @@ function cura() {
   if (!conto) return;
   conto.at = Math.max(Math.floor(Date.now() / 1000), conto.at + 1);
   ricorda();
-  clearTimeout(presto);
-  presto = setTimeout(insieme, 3000);  // più cure di fila: un invio solo
+  if (!presto) presto = setTimeout(() => { presto = 0; insieme(); }, 2000);  // più cure di fila: un invio ogni 2 s, senza rimandarlo
 }
 async function insieme() {
   if (!conto || !M || inCorso || conto.fermo) return;
@@ -229,7 +228,7 @@ async function insieme() {
     Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login });
     ricorda();
   } catch {  // senza rete: si riprova da sé ogni minuto; al primo collegamento però si dice
-    if (!mio.nome) Pagina.riquadro("Non ancora collegate", "Il server non risponde: riprovo tra un minuto.");
+    if (!mio.nome) Pagina.riquadro("Non ancora collegate", "Il server non risponde: riprovo da sola.");
   } finally { inCorso = false; }
 }
 $("github").onclick = () => { salva(); location.href = SERVER + "/login?r=" + encodeURIComponent(location.origin + location.pathname); };
@@ -240,7 +239,7 @@ $("esci").onclick = () => { conto = null; ricorda(); mostraConto("Scollegate: qu
   if (no) setTimeout(() => Pagina.riquadro("Accesso non riuscito", decodeURIComponent(no[1])), 1500);
   if (p || no) history.replaceState(null, "", location.pathname);
 }
-setInterval(() => { if (!document.hidden) insieme(); }, 60000);
+setInterval(() => { if (!document.hidden) insieme(); }, 10000);
 
 // ---- avvio, installazione, uso senza rete
 const app = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
