@@ -213,7 +213,7 @@ async function insieme() {
       ricorda();
       return void Pagina.riquadro("Accesso scaduto", "Rientra con GitHub dal diario, Altri dispositivi.");
     }
-    if (!r.ok) return;
+    if (!r.ok) throw new Error("server " + r.status);
     const j = await r.json();
     if (j.vecchio) return void (mio.fermo = true);  // questa pagina è vecchia: riaprendola si aggiorna
     M._salva_ora();
@@ -228,7 +228,9 @@ async function insieme() {
     if (!mio.nome) Pagina.riquadro("Collegate", `Le stesse mucche su tutti i dispositivi di ${j.login}.`);
     Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login });
     ricorda();
-  } catch { /* senza rete: si riprova */ } finally { inCorso = false; }
+  } catch {  // senza rete: si riprova da sé ogni minuto; al primo collegamento però si dice
+    if (!mio.nome) Pagina.riquadro("Non ancora collegate", "Il server non risponde: riprovo tra un minuto.");
+  } finally { inCorso = false; }
 }
 $("github").onclick = () => { salva(); location.href = SERVER + "/login?r=" + encodeURIComponent(location.origin + location.pathname); };
 $("esci").onclick = () => { conto = null; ricorda(); mostraConto("Scollegate: queste mucche ora vivono solo qui."); };
