@@ -42,22 +42,45 @@
   <div class="velo" id="sposta" hidden>
     <div class="carta colonna">
       <h1>Altri dispositivi</h1>
-      <p id="stato-github">Con GitHub hai le stesse mucche ovunque entri. Se nel tuo account ce ne sono già, prendono il posto di queste.</p>
-      <div class="tasti"><button class="principale" id="github">Accedi con GitHub</button><button id="esci" hidden>Scollega</button></div>
-      <p class="riga">Senza account, copia il codice e incollalo qui sull'altro telefono.</p>
-      <textarea id="codice" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice delle mucche"></textarea>
+      <p id="stato"></p>
+      <div class="tasti"><button class="principale" id="collega">Collega un dispositivo</button><button id="github">Accedi con GitHub</button><button id="esci" hidden>Scollega</button></div>
+      <p class="riga">Hai già un link o un codice? Incollalo qui.</p>
+      <textarea id="codice" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Link o codice delle mucche"></textarea>
       <p class="nota" id="esito" role="status"></p>
       <div class="tasti">
+        <button id="usa">Usa</button>
         <button id="copia">Copia il codice</button>
-        <button id="usa">Usa il codice incollato</button>
         <button id="chiudi">Chiudi</button>
       </div>
+    </div>
+  </div>
+
+  <div class="velo" id="invito" hidden>
+    <div class="carta">
+      <canvas id="qr" role="img" aria-label="Codice QR del link"></canvas>
+      <div>
+        <h1>Inquadra il codice</h1>
+        <p>Oppure manda il link all'altro dispositivo e aprilo lì: avrà le stesse mucche, sempre aggiornate.</p>
+        <p class="nota">Chi ha il link può accudirle: dallo solo a chi vuoi. Conservalo, serve anche a ritrovarle se cambi telefono.</p>
+        <p class="nota" id="esito-invito" role="status"></p>
+        <div class="tasti"><button class="principale" id="manda">Manda il link</button><button id="chiudi-invito">Chiudi</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="velo" id="arrivo" hidden>
+    <div class="carta colonna">
+      <h1>Vuoi le mucche di questo link?</h1>
+      <p id="testo-arrivo"></p>
+      <p class="nota" id="arrivo-ios" hidden>Se Mimì e Mumù sono già tra le tue app, copia il link, apri l'app e incollalo in <b>diario</b>, <b>Altri dispositivi</b>.</p>
+      <div class="tasti"><button class="principale" id="accetta">Sì, collega</button><button id="copia-arrivo" hidden>Copia il link</button><button id="rifiuta">No, tieni le mie</button></div>
     </div>
   </div>
   </div>
 </div>
 <div id="bordi"></div>
 <script src="disegno.js"></script>
+<script src="qr.js"></script>
 <script src="mucche.js"></script>
 <script src="app.js"></script>
 </body>

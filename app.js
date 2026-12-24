@@ -166,7 +166,7 @@ $("copia").onclick = async () => {
   if (!c) return void ($("esito").textContent = "Questo browser non salva i dati: niente codice.");
   try {
     await navigator.clipboard.writeText(c);
-    $("esito").textContent = "Copiato. Incollalo nella stessa finestra dell'altro telefono.";
+    $("esito").textContent = "Copiato: è una copia di adesso, da incollare qui sull'altro dispositivo.";
   } catch {
     $("codice").select();
     $("esito").textContent = "Il codice è qui sopra: tienilo premuto per copiarlo.";
@@ -174,8 +174,9 @@ $("copia").onclick = async () => {
 };
 let certo = "";
 $("usa").onclick = () => {
-  const t = $("codice").value.trim();
-  if (!t) return void ($("esito").textContent = "Prima incolla qui sopra il codice dell'altro telefono.");
+  const t = $("codice").value.trim(), g = delLink(t);
+  if (!t) return void ($("esito").textContent = "Prima incolla qui sopra il link o il codice.");
+  if (g) return arrivo(g);
   if (certo !== t) {  // prende il posto delle mucche di adesso: due tocchi
     certo = t;
     $("esito").textContent = "Sostituisce le mucche di questo telefono. Tocca di nuovo per confermare.";
@@ -189,16 +190,23 @@ $("usa").onclick = () => {
 $("codice").oninput = () => { certo = ""; };
 $("chiudi").onclick = () => { $("sposta").hidden = true; };
 
-// ---- le stesse mucche su più dispositivi: accesso con GitHub come MILKeX (il suo Worker), che dà a questa pagina solo un
-// permesso per le mucche, mai la chiave di GitHub. Il server confronta: vale la cura più recente.
+// ---- le stesse mucche su più dispositivi, dal Worker di MILKeX. O con GitHub, e la pagina riceve solo un permesso per le
+// mucche, mai la chiave di GitHub; o senza account, con un link che contiene un segreto casuale: chi ce l'ha ha le mucche.
+// Il server confronta: vale la cura più recente.
 const SERVER = "https://milkex-auth.gabrieletucci05.workers.dev", CONTO = "mimi-mumu.conto";
-let conto = null, inCorso = false, presto = 0, ultimo = 0;  // conto: { p: permesso, nome, rev, at }
+let conto = null, inCorso = false, presto = 0, ultimo = 0;  // conto: { p: permesso, nome, rev, at, crea }; crea: il gruppo del link nasce da qui
 try { conto = JSON.parse(leggi(CONTO)); if (conto) delete conto.fermo; } catch {}
 const ricorda = () => conto ? scrivi(CONTO, JSON.stringify(conto)) : localStorage.removeItem(CONTO);
+const gruppo = () => /^g1\./.test(conto?.p || "") ? conto.p.slice(3) : "";
+const delLink = t => /[#&]g=([0-9a-f]{32})(?![0-9a-z])/i.exec(t.replace(/\s+/g, ""))?.[1].toLowerCase() || "";
+const link = g => location.origin + location.pathname + "#g=" + g;
 const inHex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
 function mostraConto(testo) {
-  $("stato-github").textContent = testo || (conto ? `Collegate a ${conto.nome || "GitHub"}: le stesse mucche su tutti i dispositivi con questo account.`
-    : "Con GitHub hai le stesse mucche ovunque entri. Se nel tuo account ce ne sono già, prendono il posto di queste.");
+  $("stato").textContent = testo || (gruppo() ? "Collegate con un link: le stesse mucche su tutti i dispositivi che l'hanno aperto."
+    : conto ? `Collegate a ${conto.nome || "GitHub"}: le stesse mucche su tutti i dispositivi con questo account.`
+    : "Le stesse mucche su più dispositivi: con un link, senza account, oppure con GitHub. Se nel tuo account ce ne sono già, prendono il posto di queste.");
+  $("collega").hidden = !!conto && !gruppo();
+  $("collega").textContent = gruppo() ? "Mostra il link" : "Collega un dispositivo";
   $("github").hidden = !!conto;
   $("esci").hidden = !conto;
 }
@@ -219,8 +227,14 @@ async function insieme() {
     const at = mio.at, b = da64(leggi(CHIAVE) || "");
     if (!b?.length) return;
     const r = await fetch(SERVER + "/pet", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + mio.p },
-      body: JSON.stringify({ rev: mio.rev, at, dati: inHex(b), da: "web" }) });
+      body: JSON.stringify({ rev: mio.rev, at, dati: inHex(b), da: "web", ...(mio.crea ? { nuovo: true } : {}) }) });
     if (conto !== mio) return;  // scollegato nel frattempo
+    if (r.status === 404 && gruppo()) {  // link sbagliato, o gruppo cancellato: le mucche di qui restano
+      conto = null;
+      ricorda();
+      mostraConto();
+      return void Pagina.riquadro("Link non valido", "Le tue mucche sono rimaste come prima.");
+    }
     if (r.status === 401) {
       conto = null;
       ricorda();
@@ -238,8 +252,9 @@ async function insieme() {
       M._free(p);
       if (!preso) return void (mio.fermo = true);
     }
-    if (!mio.nome) Pagina.riquadro("Collegate", `Le stesse mucche su tutti i dispositivi di ${j.login}.`);
-    Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login });
+    if (!mio.nome) Pagina.riquadro("Collegate", j.login ? `Le stesse mucche su tutti i dispositivi di ${j.login}.` : "Le stesse mucche su tutti i dispositivi con questo link.");
+    Object.assign(mio, { rev: j.rev, at: j.at, nome: j.login || "link" });
+    delete mio.crea;
     ricorda();
   } catch {  // senza rete: si riprova da sé; al primo collegamento però si dice
     if (!mio.nome) Pagina.riquadro("Non ancora collegate", "Il server non risponde: riprovo da sola.");
@@ -247,6 +262,71 @@ async function insieme() {
 }
 $("github").onclick = () => { salva(); location.href = SERVER + "/login?r=" + encodeURIComponent(location.origin + location.pathname); };
 $("esci").onclick = () => { conto = null; ricorda(); mostraConto("Scollegate: queste mucche ora vivono solo qui."); };
+// senza account: il link si crea al primo tocco, e poi si può rivedere da ogni dispositivo collegato
+$("collega").onclick = async () => {
+  if (!conto) {
+    conto = { p: "g1." + inHex(crypto.getRandomValues(new Uint8Array(16))), nome: "", rev: 0, at: Math.floor(Date.now() / 1000), crea: true };
+    ricorda();
+  }
+  const mio = conto;
+  if (mio.crea) {  // prima il gruppo deve esistere, o il link non porterebbe a niente
+    $("collega").disabled = true;
+    mostraConto("Creo il link…");
+    for (let i = 0; i < 40 && inCorso; i++) await new Promise(r => setTimeout(r, 100));
+    await insieme();
+    $("collega").disabled = false;
+    if (conto !== mio || mio.crea) {
+      if (conto === mio) { conto = null; ricorda(); }
+      return mostraConto("Il server non risponde: controlla la rete e riprova.");
+    }
+  }
+  mostraConto();
+  Qr.disegna($("qr"), link(gruppo()));
+  $("esito-invito").textContent = "";
+  $("sposta").hidden = true;
+  $("invito").hidden = false;
+};
+async function copiaLink(g, esito) {
+  try { await navigator.clipboard.writeText(link(g)); esito.textContent = "Link copiato."; }
+  catch { esito.textContent = link(g); }
+}
+$("manda").onclick = async () => {
+  const g = gruppo();
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { return await navigator.share({ title: "Mimì e Mumù", url: link(g) }); } catch (e) { if (e.name === "AbortError") return; }
+  }
+  copiaLink(g, $("esito-invito"));
+};
+$("chiudi-invito").onclick = () => { $("invito").hidden = true; };
+// un link aperto o incollato: prende il posto delle mucche di qui, quindi si chiede sempre
+let arrivato = "";
+function arrivo(g) {
+  if (g === gruppo()) return void Pagina.riquadro("Già collegate", "Questo dispositivo ha già le mucche di questo link.");
+  arrivato = g;
+  $("testo-arrivo").textContent = "Prendono il posto di quelle di questo dispositivo, e da qui in poi restano uguali su tutti e due."
+    + (conto ? ` Si scollega anche da ${gruppo() ? "quelle del link di prima" : conto.nome || "GitHub"}.` : "");
+  $("sposta").hidden = true;
+  $("arrivo").hidden = false;
+}
+$("accetta").onclick = async () => {
+  $("arrivo").hidden = true;
+  $("benvenuto").hidden = true;
+  sveglia();
+  conto = { p: "g1." + arrivato, nome: "", rev: 0, at: 0 };
+  ricorda();
+  for (let i = 0; i < 40 && inCorso; i++) await new Promise(r => setTimeout(r, 100));
+  insieme();
+};
+$("rifiuta").onclick = () => { $("arrivo").hidden = true; };
+$("copia-arrivo").onclick = () => copiaLink(arrivato, $("testo-arrivo"));
+function dalLink() {
+  const g = delLink(location.hash);
+  if (!g) return;
+  history.replaceState(null, "", location.pathname);
+  $("arrivo-ios").hidden = $("copia-arrivo").hidden = app || !ios;  // su iPhone Safari e l'app installata hanno memorie diverse
+  arrivo(g);
+}
+addEventListener("hashchange", () => { if (M) dalLink(); });
 { // ritorno da GitHub: il permesso sta dopo il #, che non arriva a nessun server
   const p = /[#&]p=(p1\.[\w.-]+)/.exec(location.hash), no = /[#&]loginerr=([^&]+)/.exec(location.hash);
   if (p) { conto = { p: p[1], nome: "", rev: 0, at: 0 }; ricorda(); }
@@ -286,6 +366,7 @@ else Promise.all([Mucche({ noInitialRun: true }), Promise.race([Disegno.pronti()
   M.callMain();
   M._toccata();
   insieme();
+  dalLink();
   $("inizia").textContent = leggi(CHIAVE) ? "Entra" : "Inizia";
   $("inizia").disabled = false;
 }).catch(e => { console.error(e); errore(); });
