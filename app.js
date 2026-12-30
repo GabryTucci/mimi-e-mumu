@@ -2,7 +2,7 @@
 // La pagina attorno al programma (mucche.js, compilato da web/src): schermo, dito, suoni, memoria del telefono.
 const $ = id => document.getElementById(id);
 const scena = $("scena"), tela = $("tela");
-const CHIAVE = "mimi-mumu.pet", VOLUME = "mimi-mumu.volume";
+const CHIAVE = "mimi-mumu.pet", VOLUME = "mimi-mumu.volume", COLONNA = "mimi-mumu.colonna";
 let M = null, scala = 1, girata = false, avviata = false;
 
 // ---- memoria: può mancare (navigazione privata), e allora si gioca senza salvare
@@ -111,6 +111,8 @@ window.Pagina = {
     if (M?._toccata()) cura();
   },
   carica() { const s = leggi(CHIAVE); return s ? da64(s) : null; },
+  colonnaNascosta: () => leggi(COLONNA) === "no",
+  salvaColonna: (nascosta) => scrivi(COLONNA, nascosta ? "no" : "si"),
   volume: () => volume,
   cambiaVolume(v, fine) {
     volume = v;

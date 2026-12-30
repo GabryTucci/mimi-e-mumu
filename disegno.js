@@ -6,7 +6,9 @@ const Disegno = (() => {
   let cx = tela.getContext("2d", { alpha: false }), s = 1, zona = "";
   const principale = cx, rd = Math.round, G = Math.PI / 180;
   const FONT = [["italic 400 ", 22, "KMath, LM, KMain, KAms, serif"], ["400 ", 14, "Geist, KMain, KAms, system-ui, sans-serif"],
-                ["400 ", 14, "GeistMono, KMain, KAms, ui-monospace, monospace"], ["400 ", 20, "Geist, KMain, KAms, system-ui, sans-serif"]];
+                ["400 ", 14, "GeistMono, KMain, KAms, ui-monospace, monospace"], ["400 ", 20, "Geist, KMain, KAms, system-ui, sans-serif"],
+                ...[14, 16, 22].map(px => ["500 ", px, "Geist, KMain, KAms, system-ui, sans-serif"]),
+                ...[20, 30].map(px => ["400 ", px, "LMR, KMain, serif"]), ["400 ", 28, "GeistMono, ui-monospace, monospace"]];
   let caratteri = [];
   const tinte = new Map(), larghe = new Map(), figure = new Map(), sfondi = new Map();
   function colore(c, o) {  // o: 0-255
