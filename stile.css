@@ -17,6 +17,19 @@ body { font: 17px/1.45 Geist, system-ui, sans-serif; color: var(--ink); -webkit-
 #tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #sopra { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 #sopra .velo { pointer-events: auto; }
+/* l'ingresso (ingresso.js): prima che parta si vedono già le due metà, divise dalla stessa diagonale */
+#ingresso { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(111.8deg, #f6f1e8 50%, #100c1b 50%); }
+#ingresso.via { background: none; pointer-events: none; }
+#ingresso canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+#ingresso b { position: absolute; top: 80%; left: 26%; translate: -50%; padding: 0 .1em; font: 400 clamp(30px, 11vmin, 64px)/1.2 LMR, serif; color: #1d1726; clip-path: inset(0 100% 0 0); }
+#ingresso b + b { left: 74%; color: #efeaf8; }
+#ingresso.nomi b { clip-path: inset(0); transition: clip-path .4s steps(8); }
+#ingresso.via b, #ingresso.via i { opacity: 0; }
+/* se il caricamento è lento: una barra a tacche, come nell'avvio di MILKeX */
+#ingresso i { position: absolute; left: 50%; bottom: 5%; width: 160px; height: 6px; margin-left: -80px; overflow: hidden; visibility: hidden; background: #b7abc9; mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+#ingresso i::before { content: ""; display: block; width: 32px; height: 6px; background: #db6a2c; animation: corre 1.2s steps(24) infinite; }
+#ingresso.aspetta i { visibility: visible; }
+@keyframes corre { from { transform: translateX(-32px); } to { transform: translateX(160px); } }
 #bordi { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 [hidden] { display: none !important; }
 .velo { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 72%, transparent); }

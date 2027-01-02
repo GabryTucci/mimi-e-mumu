@@ -352,8 +352,9 @@ $("installa-ios").hidden = app || !ios;
 $("inizia").onclick = () => {
   sveglia();
   $("benvenuto").hidden = true;
-  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});  // il browser non butta le mucche per fare spazio
+  conserva();
 };
+function conserva() { navigator.storage?.persist?.().catch(() => {}); }  // il browser non butta le mucche per fare spazio
 
 const salva = () => { if (M) M._salva_ora(); };
 addEventListener("pagehide", salva);
@@ -362,16 +363,21 @@ document.addEventListener("visibilitychange", () => {
   else { insieme(); if (audio) sveglia(); }
 });
 
-const errore = () => { $("inizia").textContent = "Non si è caricato: tocca per riprovare"; $("inizia").disabled = false; $("inizia").onclick = () => location.reload(); };
+// chi ha già le mucche entra direttamente, dopo l'ingresso; il benvenuto è per la prima volta (e per gli errori)
+const conosciute = !!leggi(CHIAVE);
+if (conosciute) $("benvenuto").hidden = true;
+const errore = () => { Ingresso.togli(); $("benvenuto").hidden = false; $("inizia").textContent = "Non si è caricato: tocca per riprovare"; $("inizia").disabled = false; $("inizia").onclick = () => location.reload(); };
 if (typeof Mucche === "undefined") errore();
-else Promise.all([Mucche({ noInitialRun: true }), Promise.race([Disegno.pronti(), new Promise(r => setTimeout(r, 4000))])]).then(([m]) => {
+else Promise.all([Mucche({ noInitialRun: true }), Promise.race([Disegno.pronti(), new Promise(r => setTimeout(r, 4000))]), Ingresso.pronte]).then(([m]) => {
   M = m;
   M.callMain();
   M._toccata();
   insieme();
   dalLink();
-  $("inizia").textContent = leggi(CHIAVE) ? "Entra" : "Inizia";
+  $("inizia").textContent = "Inizia";
   $("inizia").disabled = false;
+  if (conosciute) conserva();
+  Ingresso.entra();
 }).catch(e => { console.error(e); errore(); });
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.search === "?sw")) navigator.serviceWorker.register("sw.js").catch(() => {});
