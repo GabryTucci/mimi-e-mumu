@@ -55,6 +55,16 @@
     </div>
   </div>
 
+  <div class="velo" id="avvisi" hidden>
+    <div class="carta colonna">
+      <h1>Avvisi</h1>
+      <p>Un messaggio quando Mimì o Mumù hanno bisogno di te, anche con l'app chiusa. Al massimo uno al giorno, mai di sera tardi o di notte.</p>
+      <p class="nota">Il server conosce solo l'indirizzo per le notifiche, l'ora e, se le mucche sono collegate, a quali mucche si riferisce. Spegnendoli, cancella tutto.</p>
+      <p class="riga" id="stato-avvisi" role="status"></p>
+      <div class="tasti"><button class="principale" id="accendi">Accendi</button><button id="spegni">Spegni</button><button id="chiudi-avvisi">Chiudi</button></div>
+    </div>
+  </div>
+
   <div class="velo" id="invito" hidden>
     <div class="carta">
       <canvas id="qr" role="img" aria-label="Codice QR del link"></canvas>
@@ -83,5 +93,6 @@
 <script src="qr.js"></script>
 <script src="mucche.js"></script>
 <script src="app.js"></script>
+<script src="avvisi.js"></script>
 </body>
 </html>

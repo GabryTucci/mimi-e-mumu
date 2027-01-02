@@ -140,6 +140,7 @@ window.Pagina = {
     document.documentElement.dataset.mucca = mumu ? "mumu" : "mimi";
     document.querySelector("meta[name=theme-color]").content = mumu ? "#100c1b" : "#f6f1e8";
   },
+  avvisi: () => Avvisi.apri(),
   sposta() {
     M._salva_ora();
     $("codice").value = "";
